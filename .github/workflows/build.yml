@@ -63,7 +63,17 @@ jobs:
           ./gradlew :app:assembleRelease \
             -PversionCode=${{ steps.version.outputs.VERSION_CODE }} \
             -PversionName=${{ steps.version.outputs.VERSION_NAME }} \
-            --stacktrace
+            --stacktrace 2>&1 | tee /tmp/build_app.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Always upload app build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-build-log
+          path: /tmp/build_app.log
+          retention-days: 7
+          if-no-files-found: ignore
 
       # ── Build SMS Decoder ──────────────────────────────────────────────────
       - name: Build SMS Decoder APK
