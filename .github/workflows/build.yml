@@ -60,9 +60,19 @@ jobs:
           KEY_ALIAS:          ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD:       ${{ secrets.KEY_PASSWORD }}
         run: |
+          set +e
           ./gradlew :app:assembleRelease \
             -PversionCode=${{ steps.version.outputs.VERSION_CODE }} \
-            -PversionName=${{ steps.version.outputs.VERSION_NAME }}
+            -PversionName=${{ steps.version.outputs.VERSION_NAME }} \
+            2>&1 | tee /tmp/build_app.log
+          EXIT=${PIPESTATUS[0]}
+          if [ $EXIT -ne 0 ]; then
+            echo "## Build Failure" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            tail -80 /tmp/build_app.log >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          fi
+          exit $EXIT
 
       # ── Build SMS Decoder ──────────────────────────────────────────────────
       - name: Build SMS Decoder APK
