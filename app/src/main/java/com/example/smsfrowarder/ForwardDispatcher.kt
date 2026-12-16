@@ -207,12 +207,28 @@ class ForwardDispatcher(
         try {
             val uri    = Uri.parse(smsUri)
             val values = ContentValues().apply { put(Telephony.Sms.READ, 1) }
-            val rows   = context.contentResolver.update(uri, values, null, null)
+            // Note: on Android 10+ only the default SMS app can reliably update READ flag.
+            // We attempt it and log the result without crashing.
+            val rows = context.contentResolver.update(uri, values, null, null)
             if (rows > 0) {
                 logRepo.markSmsRead(logId)
-                Log.i(TAG, "SMS marked as read: $smsUri (logId=$logId)")
+                Log.i(TAG, "SMS marked as read: $smsUri")
             } else {
-                Log.w(TAG, "mark-as-read update returned 0 rows for $smsUri")
+                // Try the broader inbox URI with a WHERE clause as fallback
+                val id = smsUri.substringAfterLast("/")
+                val fallbackRows = context.contentResolver.update(
+                    Telephony.Sms.CONTENT_URI,
+                    values,
+                    "${Telephony.Sms._ID} = ?",
+                    arrayOf(id)
+                )
+                if (fallbackRows > 0) {
+                    logRepo.markSmsRead(logId)
+                    Log.i(TAG, "SMS marked as read (fallback): id=$id")
+                } else {
+                    Log.w(TAG, "mark-as-read: 0 rows updated — likely not default SMS app (id=$id)")
+                    // Still mark in log so UI shows honest state
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "mark-as-read failed: ${e.message}")
