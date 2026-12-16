@@ -91,6 +91,7 @@ class MainActivity : BaseActivity() {
             updateServiceButtons(false)
         }
         findViewById<Button>(R.id.btnTest).setOnClickListener { runTest() }
+        findViewById<Button>(R.id.btnManualSend).setOnClickListener { showManualSendDialog() }
 
         requestPermissions()
 
@@ -223,6 +224,50 @@ class MainActivity : BaseActivity() {
                     .setMessage(getString(R.string.test_result, ok, bad))
                     .setPositiveButton("OK", null)
                     .show()
+            }
+        }
+    }
+
+    // ── Manual Send ──────────────────────────────────────────────────────────
+
+    private fun showManualSendDialog() {
+        val view = layoutInflater.inflate(R.layout.dialog_manual_send, null)
+        val etSender  = view.findViewById<android.widget.EditText>(R.id.etManualSender)
+        val etMessage = view.findViewById<android.widget.EditText>(R.id.etManualMessage)
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.manual_send_title))
+            .setView(view)
+            .setPositiveButton(getString(R.string.manual_send_btn)) { _, _ ->
+                val sender  = etSender.text.toString().trim().ifEmpty { "MANUAL" }
+                val message = etMessage.text.toString().trim()
+                if (message.isEmpty()) {
+                    Toast.makeText(this, getString(R.string.manual_send_empty), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                runManualSend(sender, message)
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .show()
+    }
+
+    private fun runManualSend(sender: String, message: String) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val rules = repo.getRules().filter { it.enabled }
+            if (rules.isEmpty()) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, getString(R.string.test_no_rules), Toast.LENGTH_SHORT).show()
+                }
+                return@launch
+            }
+            withContext(Dispatchers.Main) {
+                Toast.makeText(this@MainActivity, getString(R.string.manual_send_sending), Toast.LENGTH_SHORT).show()
+            }
+            val dispatcher = ForwardDispatcher(App.get(this@MainActivity).logRepository,
+                applicationContext)
+            dispatcher.dispatch(message, sender, rules)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(this@MainActivity, getString(R.string.manual_send_done), Toast.LENGTH_SHORT).show()
             }
         }
     }

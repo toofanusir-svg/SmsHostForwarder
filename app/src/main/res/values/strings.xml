@@ -108,4 +108,20 @@
     <string name="update_install_failed">Install failed &#8212; file not found</string>
     <string name="update_download_failed">Download failed &#8212; please try again</string>
     <string name="update_no_apk">No APK asset found in this release</string>
+    <!-- Retry/resend -->
+    <string name="log_resend">Resend</string>
+    <!-- Manual send -->
+    <string name="btn_manual_send">Send</string>
+    <string name="manual_send_title">Manual Send</string>
+    <string name="manual_send_sender_hint">Sender number (e.g. +98912…)</string>
+    <string name="manual_send_message_hint">Message text</string>
+    <string name="manual_send_btn">Send Now</string>
+    <string name="manual_send_empty">Message cannot be empty</string>
+    <string name="manual_send_sending">Sending…</string>
+    <string name="manual_send_done">Sent to all matching rules</string>
+    <!-- Send delay -->
+    <string name="label_send_delay">Send delay</string>
+    <string name="label_send_delay_desc">Countdown before forwarding (0 = instant, no dialog)</string>
+    <string name="delay_instant">Instant</string>
+    <string name="delay_seconds">%d sec</string>
 </resources>

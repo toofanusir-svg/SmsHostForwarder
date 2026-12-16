@@ -167,9 +167,13 @@ class LogActivity : BaseActivity() {
                 // نشان خوانده‌شده
                 tvSmsRead.visibility = if (entry.smsMarkedRead) View.VISIBLE else View.GONE
 
-                // دکمه retry فقط برای موارد ناموفق با قانون
-                btnRetry.visibility = if (entry.status == LogStatus.FAILED && entry.ruleName.isNotEmpty())
-                    View.VISIBLE else View.GONE
+                // دکمه retry — برای ناموفق و برای موفق (ارسال مجدد)
+                btnRetry.visibility = if (entry.ruleName.isNotEmpty()) View.VISIBLE else View.GONE
+                btnRetry.text = when (entry.status) {
+                    LogStatus.FAILED  -> itemView.context.getString(R.string.log_retry)
+                    LogStatus.SUCCESS -> itemView.context.getString(R.string.log_resend)
+                    LogStatus.PENDING -> itemView.context.getString(R.string.log_retry)
+                }
                 btnRetry.setOnClickListener { onRetry(entry) }
                 itemView.setOnClickListener { onDetail(entry) }
             }

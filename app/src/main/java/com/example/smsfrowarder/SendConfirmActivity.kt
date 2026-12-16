@@ -47,7 +47,15 @@ class SendConfirmActivity : BaseActivity() {
         tvFrom.text    = getString(R.string.send_confirm_from, sender)
         tvPreview.text = preview
 
-        timer = object : CountDownTimer(10_000L, 1_000L) {
+        val delaySecs = AppSettings(this).sendDelaySeconds
+        if (delaySecs <= 0) {
+            // ارسال فوری بدون تایمر
+            tvCountdown.text = "0"
+            sendNow(text, sender, ruleIds, receivedAt, simSlot, smsUri)
+            return
+        }
+
+        timer = object : CountDownTimer(delaySecs * 1_000L, 1_000L) {
             override fun onTick(ms: Long) { tvCountdown.text = (ms / 1000).toString() }
             override fun onFinish() {
                 tvCountdown.text = "0"

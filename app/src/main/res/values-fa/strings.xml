@@ -109,4 +109,20 @@
   <string name="update_install_failed">❌ نصب ناموفق — فایل یافت نشد</string>
   <string name="update_download_failed">❌ دانلود ناموفق — دوباره تلاش کنید</string>
   <string name="update_no_apk">❌ لینک APK در این نسخه موجود نیست</string>
+    <!-- Retry/resend -->
+    <string name="log_resend">ارسال مجدد</string>
+    <!-- Manual send -->
+    <string name="btn_manual_send">ارسال</string>
+    <string name="manual_send_title">ارسال دستی</string>
+    <string name="manual_send_sender_hint">شماره فرستنده (مثلاً 98912...+)</string>
+    <string name="manual_send_message_hint">متن پیام</string>
+    <string name="manual_send_btn">ارسال کن</string>
+    <string name="manual_send_empty">متن پیام نمی‌تواند خالی باشد</string>
+    <string name="manual_send_sending">در حال ارسال&#8230;</string>
+    <string name="manual_send_done">به همه قوانین مطابق ارسال شد</string>
+    <!-- Send delay -->
+    <string name="label_send_delay">تأخیر ارسال</string>
+    <string name="label_send_delay_desc">شمارش معکوس قبل از ارسال (0 = فوری، بدون دیالوگ)</string>
+    <string name="delay_instant">فوری</string>
+    <string name="delay_seconds">%d ثانیه</string>
 </resources>
