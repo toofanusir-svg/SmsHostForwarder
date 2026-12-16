@@ -25,14 +25,12 @@
             android:padding="24dp"
             android:gravity="center_horizontal">
 
-            <!-- آیکون برنامه -->
             <ImageView
                 android:layout_width="80dp"
                 android:layout_height="80dp"
                 android:src="@mipmap/ic_launcher_round"
                 android:layout_marginBottom="12dp" />
 
-            <!-- نام برنامه -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -41,7 +39,6 @@
                 android:textStyle="bold"
                 android:textColor="?android:attr/textColorPrimary" />
 
-            <!-- ورژن -->
             <TextView
                 android:id="@+id/tvAboutVersion"
                 android:layout_width="wrap_content"
@@ -51,14 +48,12 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="24dp" />
 
-            <!-- خط جدا‌کننده -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="?android:attr/listDivider"
                 android:layout_marginBottom="20dp" />
 
-            <!-- توضیح -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -76,13 +71,23 @@
                 android:text="@string/update_btn_check"
                 style="@style/Widget.MaterialComponents.Button" />
 
-            <!-- وضعیت آپدیت -->
+            <!-- وضعیت / درصد دانلود -->
             <TextView
                 android:id="@+id/tvUpdateInfo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="13sp"
                 android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:visibility="gone" />
+
+            <!-- نوار پیشرفت دانلود -->
+            <ProgressBar
+                android:id="@+id/progressUpdate"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
                 android:visibility="gone" />
 
         </LinearLayout>

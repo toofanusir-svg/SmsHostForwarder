@@ -1,4 +1,4 @@
-<resources>
+﻿<resources>
     <string name="app_name">SMS Forwarder</string>
     <string name="title_rules">Forwarding Rules</string>
     <string name="btn_start">Start</string>
@@ -101,4 +101,11 @@
     <string name="update_available_title">نسخه جدید موجود است</string>
     <string name="update_available_msg">نسخه %1$s آماده دانلود است.\n\n%2$s</string>
     <string name="update_available_badge">🆕 نسخه %s موجود است</string>
+    <string name="update_downloading">Downloading update&#8230;</string>
+    <string name="update_downloading_desc">Downloading version %s</string>
+    <string name="update_downloading_pct">Downloading&#8230; %d%%</string>
+    <string name="update_installing">Installing&#8230;</string>
+    <string name="update_install_failed">Install failed &#8212; file not found</string>
+    <string name="update_download_failed">Download failed &#8212; please try again</string>
+    <string name="update_no_apk">No APK asset found in this release</string>
 </resources>

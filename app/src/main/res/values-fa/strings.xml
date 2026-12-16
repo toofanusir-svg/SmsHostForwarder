@@ -1,4 +1,4 @@
-<resources>
+﻿<resources>
     <string name="app_name">ارسال‌کننده پیامک</string>
     <string name="title_rules">قوانین ارسال</string>
     <string name="btn_start">شروع</string>
@@ -101,4 +101,18 @@
     <string name="update_available_title">نسخه جدید موجود است</string>
     <string name="update_available_msg">نسخه %1$s آماده دانلود است.\n\n%2$s</string>
     <string name="update_available_badge">🆕 نسخه %s موجود است</string>
+    <string name="update_downloading">در حال دانلود آپدیت…</string>
+    <string name="update_downloading_desc">دانلود نسخه %s</string>
+    <string name="update_downloading_pct">در حال دانلود… %d%%</string>
+    <string name="update_installing">در حال نصب…</string>
+    <string name="update_install_failed">❌ نصب ناموفق — فایل یافت نشد</string>
+    <string name="update_download_failed">❌ دانلود ناموفق — دوباره تلاش کنید</string>
+    <string name="update_no_apk">❌ لینک APK در این نسخه موجود نیست</string>
+    <string name="update_downloading">در حال دانلود آپدیت&#8230;</string>
+    <string name="update_downloading_desc">دانلود نسخه %s</string>
+    <string name="update_downloading_pct">در حال دانلود&#8230; %d%%</string>
+    <string name="update_installing">در حال نصب&#8230;</string>
+    <string name="update_install_failed">نصب ناموفق &#8212; فایل یافت نشد</string>
+    <string name="update_download_failed">دانلود ناموفق &#8212; دوباره تلاش کنید</string>
+    <string name="update_no_apk">لینک APK در این نسخه موجود نیست</string>
 </resources>

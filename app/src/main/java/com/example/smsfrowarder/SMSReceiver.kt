@@ -5,8 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_BATTERY_LOW
-import android.database.Cursor
-import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.CallLog
@@ -70,8 +68,8 @@ class SMSReceiver(
             val text       = "📱 *$simTag* — From *${escapeMarkdown(sender)}* at $date\n\n$body"
             val preview    = "From: $sender\n${body.take(80)}"
 
-            // پیدا کردن URI ردیف SMS در inbox برای mark-as-read بعداً
-            val smsUri = findSmsUri(context, sender, receivedAt)
+            // smsUri را خالی می‌گذاریم؛ ForwardDispatcher بعد از ارسال با تأخیر جستجو می‌کند
+            val smsUri = ""
 
             val matched = evaluator.matching(rulesRepository.getRules(), sender, slot)
             if (matched.isNotEmpty()) {
@@ -99,26 +97,6 @@ class SMSReceiver(
                 }
             }
         }
-    }
-
-    /** پیدا کردن URI ردیف SMS در Telephony.Sms.Inbox */
-    @SuppressLint("Range")
-    private fun findSmsUri(context: Context, sender: String, timestampMs: Long): String {
-        return try {
-            val cursor: Cursor? = context.contentResolver.query(
-                Telephony.Sms.Inbox.CONTENT_URI,
-                arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.DATE),
-                "${Telephony.Sms.ADDRESS} = ? AND ${Telephony.Sms.DATE} >= ?",
-                arrayOf(sender, (timestampMs - 5000).toString()),
-                "${Telephony.Sms.DATE} DESC"
-            )
-            cursor?.use {
-                if (it.moveToFirst()) {
-                    val id = it.getLong(it.getColumnIndex(Telephony.Sms._ID))
-                    Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, id.toString()).toString()
-                } else ""
-            } ?: ""
-        } catch (e: Exception) { "" }
     }
 
     private fun registerCallStateListener(context: Context) {
