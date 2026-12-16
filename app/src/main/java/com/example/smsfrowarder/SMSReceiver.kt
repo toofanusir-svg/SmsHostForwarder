@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_BATTERY_LOW
+import android.database.Cursor
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.CallLog
@@ -59,26 +61,64 @@ class SMSReceiver(
 
     private fun processSMS(context: Context, messages: Array<SmsMessage>, slot: SimSlot?) {
         messages.firstOrNull()?.let { first ->
-            val sender  = first.displayOriginatingAddress.orEmpty()
-            val body    = messages.joinToString("") { it.displayMessageBody }.highlightCode()
-            val date    = Date(first.timestampMillis)
-            val simTag  = when (slot) { SimSlot.SIM_1 -> "SIM 1"; SimSlot.SIM_2 -> "SIM 2"; else -> "SIM ?" }
-            val text    = "📱 *$simTag* — From *${escapeMarkdown(sender)}* at $date\n\n$body"
-            val preview = "From: $sender\n${body.take(80)}"
+            val sender     = first.displayOriginatingAddress.orEmpty()
+            val body       = messages.joinToString("") { it.displayMessageBody }.highlightCode()
+            val receivedAt = first.timestampMillis
+            val date       = Date(receivedAt)
+            val simSlotInt = when (slot) { SimSlot.SIM_1 -> 1; SimSlot.SIM_2 -> 2; else -> 0 }
+            val simTag     = when (slot) { SimSlot.SIM_1 -> "SIM 1"; SimSlot.SIM_2 -> "SIM 2"; else -> "SIM ?" }
+            val text       = "📱 *$simTag* — From *${escapeMarkdown(sender)}* at $date\n\n$body"
+            val preview    = "From: $sender\n${body.take(80)}"
+
+            // پیدا کردن URI ردیف SMS در inbox برای mark-as-read بعداً
+            val smsUri = findSmsUri(context, sender, receivedAt)
+
             val matched = evaluator.matching(rulesRepository.getRules(), sender, slot)
             if (matched.isNotEmpty()) {
                 val ruleIds = matched.map { it.id }.joinToString(",")
-                // Show 10-second confirmation dialog before sending
                 val confirmIntent = Intent(context, SendConfirmActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    putExtra(SendConfirmActivity.EXTRA_TEXT,     text)
-                    putExtra(SendConfirmActivity.EXTRA_SENDER,   sender)
-                    putExtra(SendConfirmActivity.EXTRA_RULE_IDS, ruleIds)
-                    putExtra(SendConfirmActivity.EXTRA_PREVIEW,  preview)
+                    putExtra(SendConfirmActivity.EXTRA_TEXT,       text)
+                    putExtra(SendConfirmActivity.EXTRA_SENDER,     sender)
+                    putExtra(SendConfirmActivity.EXTRA_RULE_IDS,   ruleIds)
+                    putExtra(SendConfirmActivity.EXTRA_PREVIEW,    preview)
+                    putExtra(SendConfirmActivity.EXTRA_RECEIVED_AT, receivedAt)
+                    putExtra(SendConfirmActivity.EXTRA_SIM_SLOT,   simSlotInt)
+                    putExtra(SendConfirmActivity.EXTRA_SMS_URI,    smsUri)
                 }
                 context.startActivity(confirmIntent)
+            } else {
+                // هیچ قانونی اعمال نشد — فقط در لاگ ثبت می‌کنیم
+                scope.launch {
+                    dispatcher.dispatch(
+                        text, sender, emptyList(),
+                        receivedAt = receivedAt,
+                        simSlot = simSlotInt,
+                        smsUri = smsUri
+                    )
+                }
             }
         }
+    }
+
+    /** پیدا کردن URI ردیف SMS در Telephony.Sms.Inbox */
+    @SuppressLint("Range")
+    private fun findSmsUri(context: Context, sender: String, timestampMs: Long): String {
+        return try {
+            val cursor: Cursor? = context.contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.DATE),
+                "${Telephony.Sms.ADDRESS} = ? AND ${Telephony.Sms.DATE} >= ?",
+                arrayOf(sender, (timestampMs - 5000).toString()),
+                "${Telephony.Sms.DATE} DESC"
+            )
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    val id = it.getLong(it.getColumnIndex(Telephony.Sms._ID))
+                    Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, id.toString()).toString()
+                } else ""
+            } ?: ""
+        } catch (e: Exception) { "" }
     }
 
     private fun registerCallStateListener(context: Context) {

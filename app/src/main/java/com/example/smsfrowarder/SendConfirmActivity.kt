@@ -8,20 +8,16 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/**
- * Shown for 10 seconds when an SMS matches a rule.
- * On timeout: dispatches the message.
- * On cancel: stops the service.
- *
- * All data arrives via Intent extras — no temp files needed.
- */
 class SendConfirmActivity : BaseActivity() {
 
     companion object {
-        const val EXTRA_TEXT     = "confirm_text"
-        const val EXTRA_SENDER   = "confirm_sender"
-        const val EXTRA_RULE_IDS = "confirm_rule_ids"   // comma-separated
-        const val EXTRA_PREVIEW  = "confirm_preview"
+        const val EXTRA_TEXT        = "confirm_text"
+        const val EXTRA_SENDER      = "confirm_sender"
+        const val EXTRA_RULE_IDS    = "confirm_rule_ids"
+        const val EXTRA_PREVIEW     = "confirm_preview"
+        const val EXTRA_RECEIVED_AT = "confirm_received_at"
+        const val EXTRA_SIM_SLOT    = "confirm_sim_slot"
+        const val EXTRA_SMS_URI     = "confirm_sms_uri"
     }
 
     private var timer: CountDownTimer? = null
@@ -30,16 +26,18 @@ class SendConfirmActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_send_confirm)
 
-        // Allow showing over lock screen
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
         }
 
-        val text     = intent.getStringExtra(EXTRA_TEXT)     ?: return finish()
-        val sender   = intent.getStringExtra(EXTRA_SENDER)   ?: ""
-        val ruleIds  = intent.getStringExtra(EXTRA_RULE_IDS) ?: return finish()
-        val preview  = intent.getStringExtra(EXTRA_PREVIEW)  ?: text.take(60)
+        val text       = intent.getStringExtra(EXTRA_TEXT)       ?: return finish()
+        val sender     = intent.getStringExtra(EXTRA_SENDER)     ?: ""
+        val ruleIds    = intent.getStringExtra(EXTRA_RULE_IDS)   ?: return finish()
+        val preview    = intent.getStringExtra(EXTRA_PREVIEW)    ?: text.take(60)
+        val receivedAt = intent.getLongExtra(EXTRA_RECEIVED_AT,  System.currentTimeMillis())
+        val simSlot    = intent.getIntExtra(EXTRA_SIM_SLOT,      0)
+        val smsUri     = intent.getStringExtra(EXTRA_SMS_URI)    ?: ""
 
         val tvCountdown = findViewById<TextView>(R.id.tvCountdown)
         val tvPreview   = findViewById<TextView>(R.id.tvPreview)
@@ -50,12 +48,10 @@ class SendConfirmActivity : BaseActivity() {
         tvPreview.text = preview
 
         timer = object : CountDownTimer(10_000L, 1_000L) {
-            override fun onTick(ms: Long) {
-                tvCountdown.text = (ms / 1000).toString()
-            }
+            override fun onTick(ms: Long) { tvCountdown.text = (ms / 1000).toString() }
             override fun onFinish() {
                 tvCountdown.text = "0"
-                sendNow(text, sender, ruleIds)
+                sendNow(text, sender, ruleIds, receivedAt, simSlot, smsUri)
             }
         }.start()
 
@@ -66,14 +62,21 @@ class SendConfirmActivity : BaseActivity() {
         }
     }
 
-    private fun sendNow(text: String, sender: String, ruleIdsStr: String) {
+    private fun sendNow(
+        text: String, sender: String, ruleIdsStr: String,
+        receivedAt: Long, simSlot: Int, smsUri: String
+    ) {
         val ruleIdSet = ruleIdsStr.split(",").map { it.trim() }.toSet()
         val app = App.get(this)
         lifecycleScope.launch(Dispatchers.IO) {
             val rules = app.rulesRepository.getRules()
                 .filter { it.id in ruleIdSet && it.enabled }
             if (rules.isNotEmpty()) {
-                ForwardDispatcher(app.logRepository).dispatch(text, sender, rules)
+                ForwardDispatcher(app.logRepository, applicationContext)
+                    .dispatch(text, sender, rules,
+                        receivedAt = receivedAt,
+                        simSlot = simSlot,
+                        smsUri = smsUri)
             }
         }
         finish()

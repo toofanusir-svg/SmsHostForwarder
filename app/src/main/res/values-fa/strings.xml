@@ -84,4 +84,21 @@
     <!-- Notification -->
     <string name="notif_title">ارسال‌کننده پیامک فعال است</string>
     <string name="notif_text">قوانین ارسال در حال اجرا هستند</string>
+    <!-- Log detail -->
+    <string name="log_detail_title">جزئیات لاگ</string>
+    <!-- About -->
+    <string name="about_title">درباره برنامه</string>
+    <string name="about_version">نسخه %s</string>
+    <string name="about_desc">ارسال‌کننده پیامک — ارسال خودکار پیامک‌های دریافتی به تلگرام یا وب‌هوک.\n100% آفلاین، بدون سرور واسط.</string>
+    <string name="menu_about">درباره</string>
+    <!-- Update -->
+    <string name="update_btn_check">بررسی آپدیت</string>
+    <string name="update_btn_download">دانلود</string>
+    <string name="update_btn_later">بعداً</string>
+    <string name="update_checking">در حال بررسی…</string>
+    <string name="update_up_to_date">✅ نسخه شما به‌روز است</string>
+    <string name="update_check_failed">❌ بررسی ناموفق بود — اینترنت را چک کنید</string>
+    <string name="update_available_title">نسخه جدید موجود است</string>
+    <string name="update_available_msg">نسخه %1$s آماده دانلود است.\n\n%2$s</string>
+    <string name="update_available_badge">🆕 نسخه %s موجود است</string>
 </resources>

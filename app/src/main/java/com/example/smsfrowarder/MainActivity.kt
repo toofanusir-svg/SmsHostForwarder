@@ -93,6 +93,9 @@ class MainActivity : BaseActivity() {
         findViewById<Button>(R.id.btnTest).setOnClickListener { runTest() }
 
         requestPermissions()
+
+        // چک خودکار آپدیت هنگام اجرا (silent — فقط در صورت وجود نسخه جدید نمایش می‌دهد)
+        AboutActivity.checkAndPromptUpdate(this, silent = true)
     }
 
     override fun onResume() {
@@ -138,6 +141,10 @@ class MainActivity : BaseActivity() {
             }
             R.id.action_settings -> {
                 startActivity(Intent(this, SettingsActivity::class.java))
+                true
+            }
+            R.id.action_about -> {
+                startActivity(Intent(this, AboutActivity::class.java))
                 true
             }
             else -> super.onOptionsItemSelected(item)

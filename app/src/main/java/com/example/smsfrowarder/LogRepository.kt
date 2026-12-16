@@ -10,7 +10,7 @@ class LogRepository private constructor(private val file: File) {
 
     companion object {
         private const val FILE_NAME = "forward_log.json"
-        private const val MAX_ENTRIES = 500   // keep last 500 entries
+        private const val MAX_ENTRIES = 500
 
         fun create(context: Context) =
             LogRepository(File(context.applicationContext.filesDir, FILE_NAME))
@@ -44,8 +44,17 @@ class LogRepository private constructor(private val file: File) {
     }
 
     fun updateStatus(id: String, status: LogStatus, error: String = "") {
+        val now = System.currentTimeMillis()
         val list = getAll().map {
-            if (it.id == id) it.copy(status = status, errorMessage = error) else it
+            if (it.id == id) it.copy(status = status, errorMessage = error, timestamp = now)
+            else it
+        }
+        file.writeText(gson.toJson(list))
+    }
+
+    fun markSmsRead(id: String) {
+        val list = getAll().map {
+            if (it.id == id) it.copy(smsMarkedRead = true) else it
         }
         file.writeText(gson.toJson(list))
     }
