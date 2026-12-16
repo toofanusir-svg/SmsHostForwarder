@@ -127,6 +127,7 @@ class AboutActivity : BaseActivity() {
     )
 
     private var downloadId: Long = -1L
+    private var installLaunched = false
     private lateinit var tvUpdateInfo: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var btnCheck: Button
@@ -208,13 +209,15 @@ class AboutActivity : BaseActivity() {
             return
         }
 
+        installLaunched = false
         tvUpdateInfo.text = getString(R.string.update_downloading)
         tvUpdateInfo.visibility = View.VISIBLE
         progressBar.visibility = View.VISIBLE
         btnCheck.isEnabled = false
 
         // حذف APK قدیمی اگر وجود داشت
-        val dest = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), APK_FILENAME)
+        val dlDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        val dest = File(dlDir, APK_FILENAME)
         if (dest.exists()) dest.delete()
 
         val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
@@ -258,11 +261,16 @@ class AboutActivity : BaseActivity() {
     }
 
     private fun installDownloadedApk() {
+        if (installLaunched) return   // polling loop و receiver هر دو صدا می‌زنند — فقط یک‌بار
+        installLaunched = true
         progressBar.visibility = View.GONE
         btnCheck.isEnabled = true
         tvUpdateInfo.text = getString(R.string.update_installing)
 
-        val apkFile = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), APK_FILENAME)
+        val apkFile = File(
+            getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir,
+            APK_FILENAME
+        )
         if (!apkFile.exists()) {
             tvUpdateInfo.text = getString(R.string.update_install_failed)
             return
