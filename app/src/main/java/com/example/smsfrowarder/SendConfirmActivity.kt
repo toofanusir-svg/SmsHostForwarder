@@ -4,8 +4,9 @@ import android.os.Bundle
 import android.os.CountDownTimer
 import android.widget.Button
 import android.widget.TextView
-import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class SendConfirmActivity : BaseActivity() {
@@ -18,6 +19,9 @@ class SendConfirmActivity : BaseActivity() {
         const val EXTRA_RECEIVED_AT = "confirm_received_at"
         const val EXTRA_SIM_SLOT    = "confirm_sim_slot"
         const val EXTRA_SMS_URI     = "confirm_sms_uri"
+
+        // scope مستقل از lifecycle — با App زندگی می‌کند نه Activity
+        private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 
     private var timer: CountDownTimer? = null
@@ -49,9 +53,8 @@ class SendConfirmActivity : BaseActivity() {
 
         val delaySecs = AppSettings(this).sendDelaySeconds
         if (delaySecs <= 0) {
-            // ارسال فوری بدون تایمر
             tvCountdown.text = "0"
-            sendNow(text, sender, ruleIds, receivedAt, simSlot, smsUri)
+            dispatchAndClose(text, sender, ruleIds, receivedAt, simSlot, smsUri)
             return
         }
 
@@ -59,7 +62,7 @@ class SendConfirmActivity : BaseActivity() {
             override fun onTick(ms: Long) { tvCountdown.text = (ms / 1000).toString() }
             override fun onFinish() {
                 tvCountdown.text = "0"
-                sendNow(text, sender, ruleIds, receivedAt, simSlot, smsUri)
+                dispatchAndClose(text, sender, ruleIds, receivedAt, simSlot, smsUri)
             }
         }.start()
 
@@ -70,24 +73,34 @@ class SendConfirmActivity : BaseActivity() {
         }
     }
 
-    private fun sendNow(
+    /**
+     * Activity را بلافاصله می‌بندد و dispatch را در یک scope مستقل اجرا می‌کند.
+     *
+     * استفاده از lifecycleScope ممنوع است — finish() آن scope را cancel می‌کند
+     * و coroutine نصفه‌کاره می‌ماند (SMS ارسال نمی‌شود).
+     */
+    private fun dispatchAndClose(
         text: String, sender: String, ruleIdsStr: String,
         receivedAt: Long, simSlot: Int, smsUri: String
     ) {
-        val ruleIdSet = ruleIdsStr.split(",").map { it.trim() }.toSet()
-        val app = App.get(this)
-        lifecycleScope.launch(Dispatchers.IO) {
-            val rules = app.rulesRepository.getRules()
-                .filter { it.id in ruleIdSet && it.enabled }
+        val ruleIdSet      = ruleIdsStr.split(",").map { it.trim() }.toSet()
+        val app            = App.get(this)
+        val logRepo        = app.logRepository
+        val rulesRepo      = app.rulesRepository
+        val appContext     = applicationContext   // capture before finish()
+
+        appScope.launch {
+            val rules = rulesRepo.getRules().filter { it.id in ruleIdSet && it.enabled }
             if (rules.isNotEmpty()) {
-                ForwardDispatcher(app.logRepository, applicationContext)
+                ForwardDispatcher(logRepo, appContext)
                     .dispatch(text, sender, rules,
                         receivedAt = receivedAt,
-                        simSlot = simSlot,
-                        smsUri = smsUri)
+                        simSlot    = simSlot,
+                        smsUri     = smsUri)
             }
         }
-        finish()
+
+        finish()   // Activity-level işini bitti; coroutine devam eder
     }
 
     override fun onDestroy() {
