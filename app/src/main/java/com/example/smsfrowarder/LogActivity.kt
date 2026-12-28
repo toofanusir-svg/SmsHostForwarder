@@ -40,8 +40,10 @@ class LogActivity : BaseActivity() {
             onRetry  = { entry -> retryEntry(entry) },
             onDetail = { entry -> showDetail(entry) }
         )
+
+        // Newest first: sort descending in refreshList(), no reverseLayout tricks.
         val rv = findViewById<RecyclerView>(R.id.rvLog)
-        rv.layoutManager = LinearLayoutManager(this).apply { reverseLayout = true; stackFromEnd = true }
+        rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = adapter
 
         findViewById<Button>(R.id.btnClearLog).setOnClickListener {
@@ -68,6 +70,7 @@ class LogActivity : BaseActivity() {
 
     private fun refreshList() {
         lifecycleScope.launch(Dispatchers.IO) {
+            // Newest received first
             val entries = logRepo.getAll().sortedByDescending { it.receivedAt }
             withContext(Dispatchers.Main) { adapter.submitList(entries) }
         }
@@ -84,34 +87,41 @@ class LogActivity : BaseActivity() {
     }
 
     private fun showDetail(entry: LogEntry) {
-        val simLabel = when (entry.simSlot) { 1 -> "SIM 1"; 2 -> "SIM 2"; else -> "نامشخص" }
-        val ruleInfo = if (entry.ruleName.isEmpty()) "بدون قانون" else entry.ruleName
+        val simLabel  = when (entry.simSlot) { 1 -> "SIM 1"; 2 -> "SIM 2"; else -> "Unknown" }
+        val ruleInfo  = entry.ruleName.ifEmpty { "No matching rule" }
+        val destInfo  = entry.destination.ifEmpty { "-" }
+        val readInfo  = if (entry.smsMarkedRead) "Yes" else "No"
+        val errorPart = if (entry.errorMessage.isNotEmpty()) "\nError: ${entry.errorMessage}\n" else ""
+
+        // Show fullMessage (complete SMS text), not just the 80-char preview
+        val fullText  = entry.fullMessage.ifEmpty { entry.messagePreview }
+
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.log_detail_title))
             .setMessage(
-                "فرستنده: ${entry.sender.ifEmpty { "SYSTEM" }}\n" +
-                "سیم‌کارت: $simLabel\n" +
-                "دریافت: ${formatTime(entry.receivedAt)}\n" +
-                "قانون: $ruleInfo\n" +
-                "مقصد: ${entry.destination.ifEmpty { "—" }}\n" +
-                "ارسال: ${formatTime(entry.timestamp)}\n" +
-                "وضعیت: ${statusLabel(entry.status)}\n" +
-                "SMS خوانده‌شده: ${if (entry.smsMarkedRead) "✓ بله" else "خیر"}\n" +
-                (if (entry.errorMessage.isNotEmpty()) "\nخطا: ${entry.errorMessage}\n" else "") +
-                "\nمتن:\n${entry.messagePreview}"
+                "Sender:    ${entry.sender.ifEmpty { "SYSTEM" }}\n" +
+                "SIM:       $simLabel\n" +
+                "Received:  ${formatTime(entry.receivedAt)}\n" +
+                "Rule:      $ruleInfo\n" +
+                "Dest:      $destInfo\n" +
+                "Sent:      ${formatTime(entry.timestamp)}\n" +
+                "Status:    ${statusLabel(entry.status)}\n" +
+                "SMS read:  $readInfo\n" +
+                errorPart +
+                "\nMessage:\n$fullText"
             )
             .setPositiveButton("OK", null)
             .show()
     }
 
     private fun statusLabel(status: LogStatus) = when (status) {
-        LogStatus.SUCCESS -> "✅ موفق"
-        LogStatus.FAILED  -> "❌ ناموفق"
-        LogStatus.PENDING -> "⏳ در انتظار"
+        LogStatus.SUCCESS -> "Success"
+        LogStatus.FAILED  -> "Failed"
+        LogStatus.PENDING -> "Pending"
     }
 
     private fun formatTime(ts: Long): String =
-        SimpleDateFormat("yyyy/MM/dd  HH:mm:ss", Locale.getDefault()).format(Date(ts))
+        SimpleDateFormat("yyyy/MM/dd HH:mm:ss", Locale.getDefault()).format(Date(ts))
 
     // ── Adapter ───────────────────────────────────────────────────────────────
 
@@ -137,37 +147,36 @@ class LogActivity : BaseActivity() {
             private val btnRetry:   Button   = view.findViewById(R.id.btnLogRetry)
 
             fun bind(entry: LogEntry) {
-                // آیکون وضعیت
+                // Status icon
                 tvStatus.text = when (entry.status) {
                     LogStatus.SUCCESS -> "✅"
                     LogStatus.FAILED  -> "❌"
                     LogStatus.PENDING -> "⏳"
                 }
 
-                // خط ۱: دریافت SMS
+                // Line 1: received
                 val simLabel = when (entry.simSlot) { 1 -> "SIM 1"; 2 -> "SIM 2"; else -> "" }
-                val simPart  = if (simLabel.isNotEmpty()) " از $simLabel" else ""
-                tvReceived.text = "📥 ${formatTime(entry.receivedAt)}$simPart — از ${entry.sender.ifEmpty { "SYSTEM" }}"
+                val simPart  = if (simLabel.isNotEmpty()) " ($simLabel)" else ""
+                tvReceived.text = "📥 ${formatTime(entry.receivedAt)}$simPart  ${entry.sender.ifEmpty { "SYSTEM" }}"
 
-                // خط ۲: ارسال با قانون
+                // Line 2: sent / rule
                 tvSent.text = if (entry.ruleName.isEmpty()) {
-                    "⚪ بدون قانون مطابق"
+                    "— No matching rule"
                 } else {
-                    val sentTime = formatTime(entry.timestamp)
                     when (entry.status) {
-                        LogStatus.SUCCESS -> "📤 $sentTime با قانون «${entry.ruleName}» ارسال شد"
-                        LogStatus.FAILED  -> "📤 $sentTime با قانون «${entry.ruleName}» — ناموفق"
-                        LogStatus.PENDING -> "📤 در انتظار ارسال با قانون «${entry.ruleName}»"
+                        LogStatus.SUCCESS -> "📤 ${formatTime(entry.timestamp)}  rule: ${entry.ruleName}"
+                        LogStatus.FAILED  -> "📤 ${formatTime(entry.timestamp)}  rule: ${entry.ruleName} — FAILED"
+                        LogStatus.PENDING -> "📤 pending  rule: ${entry.ruleName}"
                     }
                 }
 
-                // خط ۳: پیش‌نمایش
-                tvPreview.text = entry.messagePreview.take(60)
+                // Line 3: message preview (first 80 chars)
+                tvPreview.text = entry.messagePreview.take(80)
 
-                // نشان خوانده‌شده
+                // SMS read badge
                 tvSmsRead.visibility = if (entry.smsMarkedRead) View.VISIBLE else View.GONE
 
-                // دکمه retry — برای ناموفق و برای موفق (ارسال مجدد)
+                // Retry / Resend button — visible for any entry that has a rule
                 btnRetry.visibility = if (entry.ruleName.isNotEmpty()) View.VISIBLE else View.GONE
                 btnRetry.text = when (entry.status) {
                     LogStatus.FAILED  -> itemView.context.getString(R.string.log_retry)
@@ -175,7 +184,7 @@ class LogActivity : BaseActivity() {
                     LogStatus.PENDING -> itemView.context.getString(R.string.log_retry)
                 }
                 btnRetry.setOnClickListener { onRetry(entry) }
-                itemView.setOnClickListener { onDetail(entry) }
+                itemView.setOnClickListener  { onDetail(entry) }
             }
         }
     }

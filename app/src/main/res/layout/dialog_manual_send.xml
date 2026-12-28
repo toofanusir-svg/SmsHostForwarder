@@ -5,38 +5,44 @@
     android:orientation="vertical"
     android:padding="20dp">
 
+    <!-- Sender: accepts phone numbers AND names (inputType="text") -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/manual_send_sender_hint"
+        android:text="@string/manual_send_sender_label"
         android:textSize="12sp"
-        android:textColor="?android:attr/textColorSecondary" />
+        android:textStyle="bold"
+        android:textColor="?android:attr/textColorPrimary" />
 
-    <android.widget.EditText
+    <EditText
         android:id="@+id/etManualSender"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/manual_send_sender_hint"
-        android:inputType="phone"
+        android:inputType="text"
         android:imeOptions="actionNext"
-        android:layout_marginTop="4dp" />
+        android:maxLines="1"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="12dp" />
 
+    <!-- Message -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="@string/manual_send_message_hint"
+        android:text="@string/manual_send_message_label"
         android:textSize="12sp"
-        android:textColor="?android:attr/textColorSecondary" />
+        android:textStyle="bold"
+        android:textColor="?android:attr/textColorPrimary" />
 
-    <android.widget.EditText
+    <EditText
         android:id="@+id/etManualMessage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/manual_send_message_hint"
-        android:inputType="textMultiLine"
-        android:lines="3"
-        android:gravity="top"
+        android:inputType="textMultiLine|textCapSentences"
+        android:lines="4"
+        android:minLines="3"
+        android:gravity="top|start"
         android:layout_marginTop="4dp" />
 
 </LinearLayout>

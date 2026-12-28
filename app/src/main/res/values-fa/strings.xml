@@ -114,8 +114,10 @@
     <!-- Manual send -->
     <string name="btn_manual_send">ارسال</string>
     <string name="manual_send_title">ارسال دستی</string>
-    <string name="manual_send_sender_hint">شماره فرستنده (مثلاً 98912...+)</string>
-    <string name="manual_send_message_hint">متن پیام</string>
+    <string name="manual_send_sender_label">Sender</string>
+    <string name="manual_send_sender_hint">Phone number or name</string>
+    <string name="manual_send_message_label">Message</string>
+    <string name="manual_send_message_hint">Message text</string>
     <string name="manual_send_btn">ارسال کن</string>
     <string name="manual_send_empty">متن پیام نمی‌تواند خالی باشد</string>
     <string name="manual_send_sending">در حال ارسال&#8230;</string>

@@ -113,7 +113,9 @@
     <!-- Manual send -->
     <string name="btn_manual_send">Send</string>
     <string name="manual_send_title">Manual Send</string>
-    <string name="manual_send_sender_hint">Sender number (e.g. +98912…)</string>
+    <string name="manual_send_sender_label">Sender</string>
+    <string name="manual_send_sender_hint">Phone number or name (e.g. +98912… or Bank)</string>
+    <string name="manual_send_message_label">Message</string>
     <string name="manual_send_message_hint">Message text</string>
     <string name="manual_send_btn">Send Now</string>
     <string name="manual_send_empty">Message cannot be empty</string>
